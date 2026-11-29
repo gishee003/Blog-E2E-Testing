@@ -1,4 +1,4 @@
-// API-level checks (no browser). These send requests the UI would normally
+// API-level bypass tests (no browser). These send requests the UI would normally
 // prevent, to confirm the server validates input and protects data on its own.
 const { test, expect } = require('@playwright/test');
 const { apiContext, registerUser, createPost, newUser } = require('../../utils/api');

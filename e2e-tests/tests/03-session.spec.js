@@ -1,7 +1,7 @@
-// Session-data based testing.
+// Bypass tests on the login token.
 //
 // The app's whole client-side session is one JWT in localStorage["token"],
-// sent as "Authorization: Bearer <token>". Each test changes that session data
+// sent as "Authorization: Bearer <token>". Each test changes that token
 // (removes, tampers with, forges, expires, swaps or replays it), then drives
 // the UI and checks three things:
 //   1. what the server answered (status code),
@@ -41,7 +41,7 @@ async function expectSessionEnded(page) {
   expect(await S.getToken(page)).toBeNull();
 }
 
-test.describe('Session-data based tests', () => {
+test.describe('Bypass tests on the login token', () => {
   test('TC-SES-01 without a token, protected pages redirect to login', async ({ page }) => {
     const owner = await registerUser('ses1');
     const post = await createPost(owner.token, { title: unique('Guarded'), body: 'x' });

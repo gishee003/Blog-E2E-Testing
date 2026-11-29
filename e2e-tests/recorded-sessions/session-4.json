@@ -1,0 +1,51 @@
+{
+  "session": "session-4",
+  "order": 4,
+  "recordedAt": "2026-11-29T07:31:45.757Z",
+  "durationMs": 17871,
+  "requests": [
+    {
+      "n": 1,
+      "afterMs": 3376,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": null,
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "afterMs": 11723,
+      "method": "GET",
+      "url": "/api/posts/6b0bd43f9531d32698c0d7e7",
+      "auth": null,
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 3,
+      "afterMs": 11744,
+      "method": "GET",
+      "url": "/api/comments/6b0bd43f9531d32698c0d7e7",
+      "auth": null,
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4ce9531d32698c0d813",
+          "6b0bd4859531d32698c0d7fa"
+        ]
+      }
+    }
+  ]
+}

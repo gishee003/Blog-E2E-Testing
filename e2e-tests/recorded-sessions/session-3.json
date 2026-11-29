@@ -1,0 +1,201 @@
+{
+  "session": "session-3",
+  "order": 3,
+  "recordedAt": "2026-11-29T07:30:45.404Z",
+  "durationMs": 50735,
+  "requests": [
+    {
+      "n": 1,
+      "afterMs": 4931,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": null,
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "afterMs": 13404,
+      "method": "POST",
+      "url": "/api/auth/login",
+      "auth": null,
+      "data": {
+        "email": "user_e75de5a64e@session.test",
+        "password": "Pw_c2c3942a34"
+      },
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4289531d32698c0d7e2"
+        ],
+        "token": "TOKEN_1"
+      }
+    },
+    {
+      "n": 3,
+      "afterMs": 13599,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "afterMs": 15099,
+      "method": "GET",
+      "url": "/api/users/me",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4289531d32698c0d7e2"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "afterMs": 15108,
+      "method": "GET",
+      "url": "/api/posts/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "afterMs": 15136,
+      "method": "GET",
+      "url": "/api/comments/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4859531d32698c0d7fa"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "afterMs": 17225,
+      "method": "GET",
+      "url": "/api/posts/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "afterMs": 36521,
+      "method": "PUT",
+      "url": "/api/posts/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_1",
+      "data": {
+        "title": "My First Blog",
+        "body": "Hello. This is my first time posting a blog"
+      },
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "afterMs": 36571,
+      "method": "GET",
+      "url": "/api/posts/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 10,
+      "afterMs": 36584,
+      "method": "GET",
+      "url": "/api/users/me",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4289531d32698c0d7e2"
+        ]
+      }
+    },
+    {
+      "n": 11,
+      "afterMs": 36656,
+      "method": "GET",
+      "url": "/api/comments/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4859531d32698c0d7fa"
+        ]
+      }
+    },
+    {
+      "n": 12,
+      "afterMs": 41225,
+      "method": "POST",
+      "url": "/api/comments",
+      "auth": "TOKEN_1",
+      "data": {
+        "postId": "6b0bd43f9531d32698c0d7e7",
+        "text": "Edited"
+      },
+      "response": {
+        "status": 201,
+        "ids": [
+          "6b0bd4ce9531d32698c0d813"
+        ]
+      }
+    },
+    {
+      "n": 13,
+      "afterMs": 41244,
+      "method": "GET",
+      "url": "/api/comments/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4ce9531d32698c0d813",
+          "6b0bd4859531d32698c0d7fa"
+        ]
+      }
+    }
+  ]
+}

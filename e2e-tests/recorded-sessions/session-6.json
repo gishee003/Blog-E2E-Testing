@@ -1,0 +1,177 @@
+{
+  "session": "session-6",
+  "order": 6,
+  "recordedAt": "2026-11-29T07:33:56.152Z",
+  "durationMs": 101479,
+  "requests": [
+    {
+      "n": 1,
+      "afterMs": 5781,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": null,
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "afterMs": 14388,
+      "method": "POST",
+      "url": "/api/auth/login",
+      "auth": null,
+      "data": {
+        "email": "user_a0de9bbf0c@session.test",
+        "password": "Pw_d70a0478e7"
+      },
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4729531d32698c0d7f0"
+        ],
+        "token": "TOKEN_1"
+      }
+    },
+    {
+      "n": 3,
+      "afterMs": 14931,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 4,
+      "afterMs": 50778,
+      "method": "POST",
+      "url": "/api/posts",
+      "auth": "TOKEN_1",
+      "data": {
+        "title": "Athira' first blog",
+        "body": "Hello"
+      },
+      "response": {
+        "status": 201,
+        "ids": [
+          "6b0bd5969531d32698c0d82c"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "afterMs": 50814,
+      "method": "GET",
+      "url": "/api/users/me",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4729531d32698c0d7f0"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "afterMs": 50820,
+      "method": "GET",
+      "url": "/api/posts/6b0bd5969531d32698c0d82c",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd5969531d32698c0d82c"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "afterMs": 50860,
+      "method": "GET",
+      "url": "/api/comments/6b0bd5969531d32698c0d82c",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200
+      }
+    },
+    {
+      "n": 8,
+      "afterMs": 63126,
+      "method": "POST",
+      "url": "/api/comments",
+      "auth": "TOKEN_1",
+      "data": {
+        "postId": "6b0bd5969531d32698c0d82c",
+        "text": "Do read my first post"
+      },
+      "response": {
+        "status": 201,
+        "ids": [
+          "6b0bd5a39531d32698c0d833"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "afterMs": 63145,
+      "method": "GET",
+      "url": "/api/comments/6b0bd5969531d32698c0d82c",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd5a39531d32698c0d833"
+        ]
+      }
+    },
+    {
+      "n": 10,
+      "afterMs": 69790,
+      "method": "DELETE",
+      "url": "/api/posts/6b0bd5969531d32698c0d82c",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 500,
+        "message": "post.remove is not a function"
+      }
+    },
+    {
+      "n": 11,
+      "afterMs": 73001,
+      "method": "DELETE",
+      "url": "/api/comments/6b0bd5a39531d32698c0d833",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 500,
+        "message": "comment.remove is not a function"
+      }
+    },
+    {
+      "n": 12,
+      "afterMs": 76173,
+      "method": "DELETE",
+      "url": "/api/comments/6b0bd5a39531d32698c0d833",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 500,
+        "message": "comment.remove is not a function"
+      }
+    }
+  ]
+}

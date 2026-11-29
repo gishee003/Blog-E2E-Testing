@@ -1,0 +1,123 @@
+{
+  "session": "session-1",
+  "order": 1,
+  "recordedAt": "2026-11-29T07:27:47.069Z",
+  "durationMs": 92769,
+  "requests": [
+    {
+      "n": 1,
+      "afterMs": 13517,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": null,
+      "data": null,
+      "response": {
+        "status": 200
+      }
+    },
+    {
+      "n": 2,
+      "afterMs": 53196,
+      "method": "POST",
+      "url": "/api/auth/register",
+      "auth": null,
+      "data": {
+        "username": "kirti",
+        "email": "user_e75de5a64e@session.test",
+        "password": "Pw_c2c3942a34"
+      },
+      "response": {
+        "status": 201,
+        "ids": [
+          "6b0bd4289531d32698c0d7e2"
+        ],
+        "token": "TOKEN_1"
+      }
+    },
+    {
+      "n": 3,
+      "afterMs": 61461,
+      "method": "POST",
+      "url": "/api/auth/login",
+      "auth": null,
+      "data": {
+        "email": "user_e75de5a64e@session.test",
+        "password": "Pw_c2c3942a34"
+      },
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4289531d32698c0d7e2"
+        ],
+        "token": "TOKEN_2"
+      }
+    },
+    {
+      "n": 4,
+      "afterMs": 61721,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": "TOKEN_2",
+      "data": null,
+      "response": {
+        "status": 200
+      }
+    },
+    {
+      "n": 5,
+      "afterMs": 76366,
+      "method": "POST",
+      "url": "/api/posts",
+      "auth": "TOKEN_2",
+      "data": {
+        "title": "My First Blog",
+        "body": "Hello"
+      },
+      "response": {
+        "status": 201,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "afterMs": 76420,
+      "method": "GET",
+      "url": "/api/users/me",
+      "auth": "TOKEN_2",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4289531d32698c0d7e2"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "afterMs": 76421,
+      "method": "GET",
+      "url": "/api/posts/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_2",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 8,
+      "afterMs": 76593,
+      "method": "GET",
+      "url": "/api/comments/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_2",
+      "data": null,
+      "response": {
+        "status": 200
+      }
+    }
+  ]
+}

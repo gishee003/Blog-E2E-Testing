@@ -1,0 +1,100 @@
+{
+  "session": "session-5",
+  "order": 5,
+  "recordedAt": "2026-11-29T07:32:37.167Z",
+  "durationMs": 71889,
+  "requests": [
+    {
+      "n": 1,
+      "afterMs": 3229,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": null,
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "afterMs": 13121,
+      "method": "POST",
+      "url": "/api/auth/login",
+      "auth": null,
+      "data": {
+        "email": "user_e75de5a64e@session.test",
+        "password": "Pw_edbcba61ed"
+      },
+      "response": {
+        "status": 401,
+        "message": "Invalid credentials"
+      }
+    },
+    {
+      "n": 3,
+      "afterMs": 31959,
+      "method": "POST",
+      "url": "/api/auth/register",
+      "auth": null,
+      "data": {
+        "username": "kirti3",
+        "email": "user_e75de5a64e@session.test",
+        "password": "Pw_b41e51d668"
+      },
+      "response": {
+        "status": 400,
+        "message": "User already exists"
+      }
+    },
+    {
+      "n": 4,
+      "afterMs": 46154,
+      "method": "POST",
+      "url": "/api/auth/login",
+      "auth": null,
+      "data": {
+        "email": "user_e75de5a64e@session.test",
+        "password": "Pw_c2c3942a34"
+      },
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4289531d32698c0d7e2"
+        ],
+        "token": "TOKEN_1"
+      }
+    },
+    {
+      "n": 5,
+      "afterMs": 46356,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": "TOKEN_1",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "afterMs": 59770,
+      "method": "POST",
+      "url": "/api/posts",
+      "auth": "TOKEN_1",
+      "data": {
+        "title": "     ",
+        "body": "Blog of spaces"
+      },
+      "response": {
+        "status": 500,
+        "message": "Post validation failed: title: Path `title` is required."
+      }
+    }
+  ]
+}

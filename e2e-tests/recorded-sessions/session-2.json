@@ -1,0 +1,143 @@
+{
+  "session": "session-2",
+  "order": 2,
+  "recordedAt": "2026-11-29T07:29:30.386Z",
+  "durationMs": 54892,
+  "requests": [
+    {
+      "n": 1,
+      "afterMs": 10906,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": null,
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 2,
+      "afterMs": 23709,
+      "method": "POST",
+      "url": "/api/auth/register",
+      "auth": null,
+      "data": {
+        "username": "Athira",
+        "email": "user_a0de9bbf0c@session.test",
+        "password": "Pw_d70a0478e7"
+      },
+      "response": {
+        "status": 201,
+        "ids": [
+          "6b0bd4729531d32698c0d7f0"
+        ],
+        "token": "TOKEN_1"
+      }
+    },
+    {
+      "n": 3,
+      "afterMs": 31249,
+      "method": "POST",
+      "url": "/api/auth/login",
+      "auth": null,
+      "data": {
+        "email": "user_a0de9bbf0c@session.test",
+        "password": "Pw_d70a0478e7"
+      },
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4729531d32698c0d7f0"
+        ],
+        "token": "TOKEN_2"
+      }
+    },
+    {
+      "n": 4,
+      "afterMs": 31474,
+      "method": "GET",
+      "url": "/api/posts",
+      "auth": "TOKEN_2",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 5,
+      "afterMs": 33509,
+      "method": "GET",
+      "url": "/api/users/me",
+      "auth": "TOKEN_2",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4729531d32698c0d7f0"
+        ]
+      }
+    },
+    {
+      "n": 6,
+      "afterMs": 33520,
+      "method": "GET",
+      "url": "/api/posts/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_2",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd43f9531d32698c0d7e7"
+        ]
+      }
+    },
+    {
+      "n": 7,
+      "afterMs": 33555,
+      "method": "GET",
+      "url": "/api/comments/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_2",
+      "data": null,
+      "response": {
+        "status": 200
+      }
+    },
+    {
+      "n": 8,
+      "afterMs": 43417,
+      "method": "POST",
+      "url": "/api/comments",
+      "auth": "TOKEN_2",
+      "data": {
+        "postId": "6b0bd43f9531d32698c0d7e7",
+        "text": "Hey !"
+      },
+      "response": {
+        "status": 201,
+        "ids": [
+          "6b0bd4859531d32698c0d7fa"
+        ]
+      }
+    },
+    {
+      "n": 9,
+      "afterMs": 43445,
+      "method": "GET",
+      "url": "/api/comments/6b0bd43f9531d32698c0d7e7",
+      "auth": "TOKEN_2",
+      "data": null,
+      "response": {
+        "status": 200,
+        "ids": [
+          "6b0bd4859531d32698c0d7fa"
+        ]
+      }
+    }
+  ]
+}

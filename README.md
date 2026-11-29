@@ -2,10 +2,15 @@
 
 End-to-end functional testing of a MERN (MongoDB, Express, React, Node.js) blog
 application with **Playwright**, across Chromium, Firefox and WebKit.
-Negative and edge cases use **session-data based testing**: the client's
-session (a JWT in `localStorage`) is removed, tampered with, forged, expired,
-swapped between users or replayed. Each test then checks the server's answer,
-the client's reaction and the database.
+Negative and edge cases use **user-session data based testing**: six sessions
+recorded by the two team members (`e2e-tests/recorded-sessions`) are replayed
+directly, mixed, and replayed with targeted modifications to cover network
+failures, unauthorized access and form errors. **Bypass tests** of the login
+token and the API complement them.
+
+An AI coding assistant (Claude Code) was used to write most of the test code, the
+session logger and the added screens, to run the tests during development, and to
+draft the report. No AI is used when the tests run.
 
 ## Repository layout
 
@@ -21,10 +26,15 @@ blog-e2e-testing/
     ├── tests/
     │   ├── 01-auth.spec.js        registration, login, logout
     │   ├── 02-posts.spec.js       create/edit/delete posts, comments, full journey
-    │   ├── 03-session.spec.js     session-data based tests
+    │   ├── 03-session.spec.js     bypass tests of the login token
     │   ├── 04-network.spec.js     network failures (aborted, offline, slow, 5xx)
     │   ├── 05-validation.spec.js  form validation and edge cases
-    │   └── api/server-checks.spec.js  server-side validation and access control
+    │   ├── 06-user-session.spec.js   recorded sessions replayed in the browser
+    │   └── api/
+    │       ├── server-checks.spec.js  bypass tests of the API
+    │       └── user-session.spec.js   recorded sessions: reuse, mix, modify
+    ├── recorded-sessions/ the six recorded user sessions
+    ├── session-recorder/  logger that records sessions, and a checker
     └── utils/             DB access, API shortcuts, token helpers, global setup
 ```
 
@@ -32,7 +42,7 @@ blog-e2e-testing/
 
 The application is the open-source project
 [apirollijr/blog](https://github.com/apirollijr/blog) (commit `5928eab`,
-package licence ISC), copied into `app/`.
+`package.json` states ISC), copied into `app/`.
 
 Upstream, the back end is complete, but four front-end files are empty:
 `pages/Post.js`, `components/PostForm.js`, `components/CommentList.js` and
@@ -52,7 +62,8 @@ and every added or changed file is marked `[added for E2E project]`:
 | `blog-client/src/App.js`, `styles.css` | routes and minimal styling |
 
 **The back end and the original Home, Login and Register pages are unchanged**,
-so every defect reported against them is in the upstream code.
+so the defects reported originate in the upstream code.
+(Upstream has no logout; BUG-04 is that the server cannot revoke a token.)
 `components/PostList.js` is still empty upstream and is not used.
 
 ## Prerequisites
@@ -109,6 +120,18 @@ Results are also written to `e2e-tests/test-results/results.json`.
 If ports 3000 or 5000 are already in use by your own running copy of the app,
 Playwright reuses it. Stop it first, because it won't be using the test
 database or the test secret.
+
+## Record user sessions
+
+```bash
+cd e2e-tests
+node session-recorder/record.js   # start <name>, stop, list, quit
+node session-recorder/check.js    # are the recordings usable?
+```
+
+The logger forwards requests between the browser and the API and stores them.
+Passwords and e-mail addresses are replaced by aliases and tokens are not saved.
+The generated test cases depend on the recordings, so changing them changes the suite.
 
 ## Note on failing tests
 
