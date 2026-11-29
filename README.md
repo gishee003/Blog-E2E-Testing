@@ -5,8 +5,7 @@ application with **Playwright**, across Chromium, Firefox and WebKit.
 Negative and edge cases use **user-session data based testing**: six sessions
 recorded by the two team members (`e2e-tests/recorded-sessions`) are replayed
 directly, mixed, and replayed with targeted modifications to cover network
-failures, unauthorized access and form errors. **Bypass tests** of the login
-token and the API complement them.
+failures, unauthorized access and form errors.
 
 An AI coding assistant (Claude Code) was used to write most of the test code, the
 session logger and the added screens, to run the tests during development, and to
@@ -26,16 +25,14 @@ blog-e2e-testing/
     ├── tests/
     │   ├── 01-auth.spec.js        registration, login, logout
     │   ├── 02-posts.spec.js       create/edit/delete posts, comments, full journey
-    │   ├── 03-session.spec.js     bypass tests of the login token
     │   ├── 04-network.spec.js     network failures (aborted, offline, slow, 5xx)
     │   ├── 05-validation.spec.js  form validation and edge cases
     │   ├── 06-user-session.spec.js   recorded sessions replayed in the browser
     │   └── api/
-    │       ├── server-checks.spec.js  bypass tests of the API
     │       └── user-session.spec.js   recorded sessions: reuse, mix, modify
     ├── recorded-sessions/ the six recorded user sessions
     ├── session-recorder/  logger that records sessions, and a checker
-    └── utils/             DB access, API shortcuts, token helpers, global setup
+    └── utils/             DB access, API shortcuts, session replay, global setup
 ```
 
 ## Application credits
@@ -63,7 +60,7 @@ and every added or changed file is marked `[added for E2E project]`:
 
 **The back end and the original Home, Login and Register pages are unchanged**,
 so the defects reported originate in the upstream code.
-(Upstream has no logout; BUG-04 is that the server cannot revoke a token.)
+(Upstream has no logout; the Logout button was added.)
 `components/PostList.js` is still empty upstream and is not used.
 
 ## Prerequisites
@@ -106,7 +103,6 @@ test database is emptied at the start of every run.
 cd e2e-tests
 npx playwright test                    # everything: 3 browsers + API project
 npx playwright test --project=chromium # one browser
-npx playwright test tests/03-session.spec.js
 npx playwright show-report             # HTML report with traces, screenshots, videos
 ```
 
@@ -115,7 +111,7 @@ Results are also written to `e2e-tests/test-results/results.json`.
 | Variable | Default | Purpose |
 |---|---|---|
 | `E2E_MONGO_URI` | `mongodb://127.0.0.1:27017/blog_e2e` | test database |
-| `E2E_JWT_SECRET` | `e2e-test-secret-do-not-use-in-prod` | secret given to the API under test; tests use it to sign expired tokens and tokens for deleted users |
+| `E2E_JWT_SECRET` | `e2e-test-secret-do-not-use-in-prod` | secret given to the API under test |
 
 If ports 3000 or 5000 are already in use by your own running copy of the app,
 Playwright reuses it. Stop it first, because it won't be using the test

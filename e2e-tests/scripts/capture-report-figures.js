@@ -65,7 +65,7 @@ async function register(username) {
   await page.getByLabel('Title').and(page.locator(':enabled')).waitFor();
   await shot(page, 'app-edit-form');
 
-  // Session-data test: valid session of Bob used on Alice's edit page -> 403
+  // Unauthorized access: valid session of Bob used on Alice's edit page -> 403
   await S.setToken(page, bob.token);
   await page.goto(`/posts/${p1._id}/edit`);
   await page.getByLabel('Body').fill('Bob was here');
@@ -103,11 +103,13 @@ async function register(username) {
   const report = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const reportUrl = 'file:///' + path.resolve(__dirname, '../playwright-report/index.html').replace(/\\/g, '/');
   await report.goto(reportUrl);
-  await report.getByText('TC-AUTH-01').first().waitFor();
+  await report.getByText('TC-').first().waitFor();
   await shot(report, 'report-overview');
-  // Detail page of one failing session-data test (expected vs received).
-  await report.getByRole('link', { name: /TC-SES-07/ }).first().click();
-  await report.getByText('Expected: 401').first().waitFor();
+  // Detail page of one failing user-session test (expected vs received).
+  await report.getByPlaceholder('Search tests').fill('TC-USM-36');
+  await report.keyboard.press('Enter');
+  await report.getByRole('link', { name: /TC-USM-36/ }).first().click();
+  await report.getByText('got 500').first().waitFor();
   await shot(report, 'report-failure-detail');
 
   await browser.close();

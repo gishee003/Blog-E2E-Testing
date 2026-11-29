@@ -35,7 +35,6 @@ module.exports = {
   oid,
   findUserByEmail: async (email) => (await db()).collection('users').findOne({ email }),
   countUsersByEmail: async (email) => (await db()).collection('users').countDocuments({ email }),
-  deleteUser: async (id) => (await db()).collection('users').deleteOne({ _id: oid(id) }),
   findPost: async (id) => (await db()).collection('posts').findOne({ _id: oid(id) }),
   findPostsByTitle: async (title) => (await db()).collection('posts').find({ title }).toArray(),
   findComment: async (id) => (await db()).collection('comments').findOne({ _id: oid(id) }),

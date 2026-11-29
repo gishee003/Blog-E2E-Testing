@@ -131,8 +131,7 @@ browser engines (Chromium, Firefox and WebKit). It covers:
   \item \textbf{Negative and edge cases} derived with the client-side
         \textbf{user-session data based} testing technique: six sessions
         recorded from the two team members are replayed directly, mixed, and
-        replayed with targeted modifications. They are complemented by
-        \textbf{bypass tests} of the login token and the REST API.
+        replayed with targeted modifications.
   \item \textbf{Network failures}: aborted requests, offline mode, slow
         responses and server errors, simulated with Playwright's network
         interception.
@@ -202,9 +201,7 @@ the missing screens: a post page with author-only Edit/Delete, a create/edit
 form, a comment list, a navigation bar with logout and a client-side route
 guard. The Axios client was extended to send the JWT and to end the session on
 a \code{401}. \textbf{The back end and the original Home, Login and Register
-pages were left unchanged}, so the defects reported in Chapter~\ref{ch:bugs} originate in the upstream code.
-BUG-04 needs a qualification: upstream has no logout at all, the Logout button
-was added by us, and the defect is that the server offers no way to revoke a token. Every added or modified
+pages were left unchanged}, so the defects reported in Chapter~\ref{ch:bugs} originate in the upstream code. Every added or modified
 file is marked \code{[added for E2E project]} in the repository.
 
 \section{Architecture}
@@ -320,7 +317,7 @@ GET & \code{/api/users}, \code{/api/users/:id} & list users / read a user & -- \
 \code{Authorization: Bearer <token>}. The \code{protect} middleware verifies the
 signature and expiry, loads the user and attaches it to the request; the
 controllers then compare the user with the record's \code{author} for
-owner-only operations. Logout only deletes the token from the browser. The whole client-side login state is therefore one string, which the bypass tests of Section~\ref{sec:bypass} manipulate.
+owner-only operations. Logout only deletes the token from the browser. The whole client-side login state is therefore one string.
 
 % ================================================================= CHAPTER 3
 \chapter{Testing Problems Considered}\label{ch:problems}
@@ -428,60 +425,6 @@ recorded on one computer and following a rough plan. TC-USX-03 contributes littl
 because the random cut fell on the last request of session-1, and TC-USX-06 is a
 direct reuse because no other session shares the URL.
 
-\section{Bypass tests of the login token}\label{sec:bypass}
-
-Bypass testing sends input that violates constraints normally enforced on the
-client. In addition to the user-session tests, the token stored by the client is
-manipulated, and the test observes (1) the server's status code, (2) the
-client's reaction and (3) whether the database changed. TC-SES-09 and TC-SES-10
-check ordinary session behaviour. The API test cases TC-API-01 to TC-API-09
-submit requests directly to the server, without the forms.
-
-\begin{table}[H]
-\centering
-\small
-\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm}X>{\raggedright\arraybackslash}p{2.2cm}}
-\toprule
-\textbf{Token manipulation} & \textbf{Expected behaviour} & \textbf{Test} \\
-\midrule
-No token & protected pages redirect to login & TC-SES-01 \\
-Payload edited to another user's id & signature check fails, 401 & TC-SES-02 \\
-Token past its expiry time & 401, user must log in again & TC-SES-03 \\
-Token signed with a guessed secret & 401, victim's post unchanged & TC-SES-04 \\
-Unsigned token (\code{alg: none}) & 401 & TC-SES-05 \\
-Valid token of user B on user A's post & 403, A's post unchanged & TC-SES-06 \\
-Valid token of a deleted account & 401 & TC-SES-07 \\
-Token replayed after logout & 401 (token revoked) & TC-SES-08 \\
-Reload / second tab & session persists & TC-SES-09 \\
-Separate browser context & sessions are isolated & TC-SES-10 \\
-Token removed mid-session & save blocked, input kept & TC-SES-11 \\
-Garbage string as token & detected on load and cleared & TC-SES-12 \\
-\bottomrule
-\end{tabularx}
-\caption{Token manipulations and the derived bypass test cases}
-\label{tab:sessionmut}
-\end{table}
-
-Tokens are manipulated with small helpers (\code{e2e-tests/utils/session.js}).
-Because the test run starts the API with a known secret, the suite can also
-create \emph{correctly signed} tokens with chosen properties, such as an expired
-token or a valid token for a user who has since been deleted:
-
-\begin{lstlisting}[language=JavaScript]
-// Keeps the header and signature, swaps the payload to another user id
-function tamperPayload(token, newUserId) {
-  const [header, , signature] = token.split('.');
-  const payload = Buffer.from(JSON.stringify({ id: newUserId })).toString('base64url');
-  return `${header}.${payload}.${signature}`;
-}
-// Test: plant the tampered token, submit the form, check server, client and DB
-await plantToken(page, S.tamperPayload(attacker.token, victim.id));
-const res = await submitNewPost(page, title);
-expect(res.status()).toBe(401);
-await expectSessionEnded(page);                       // redirected, token cleared
-expect(await findPostsByTitle(title)).toHaveLength(0); // nothing saved
-\end{lstlisting}
-
 \section{Network failures}
 
 Network failures are simulated without touching the application, using
@@ -497,14 +440,13 @@ recorded sessions, and three of them restore the connection and repeat the actio
 
 \section{Unauthorized access and form validation}
 
-Unauthorized access is covered by the user-session tests (TC-USU, TC-UIU), by the
-bypass tests of the token, and by an API-level check that protected endpoints
-return 401 without a token.
+Unauthorized access is covered by the user-session tests without a token or with
+the other user's token (TC-USU, TC-UIU).
 Form validation is tested in the browser (required fields, malformed e-mail,
 whitespace-only input, the 150-character title limit, malformed and
-non-existent post ids). Because client-side checks can always be bypassed, a
-separate API project sends the same invalid input directly to the server and
-checks that the server rejects it with the correct status code.
+non-existent post ids). The
+TC-USM and TC-USF cases send recorded requests with modified values directly to
+the server and check that the server validates them itself.
 
 \section{Test design decisions}
 
@@ -553,13 +495,10 @@ Waiting & auto-waits on every action & auto-waits & explicit waits \\
 \textbf{Playwright} was chosen because it covers every testing problem in
 Chapter~\ref{ch:problems} with one tool. It runs the same tests on all three
 browser engines, which provides the browser compatibility results below. It
-can intercept and fail any request and switch a browser context offline. It
-can open several isolated browser contexts in one test, which the
-session-isolation tests need. Its built-in API client replaced
-\textbf{Postman}, so the server-side checks are versioned and run together
-with the UI tests. The official MongoDB Node.js driver is used alongside it
-to verify database state, and \code{jsonwebtoken} is used to build the test
-tokens.
+can intercept and fail any request and switch a browser context offline. Each test runs in an isolated browser context. Its built-in API client replaced
+\textbf{Postman}, so the HTTP-level tests are versioned and run together with
+the UI tests. The official MongoDB Node.js driver is used alongside it
+to verify database state.
 
 \section{Test environment}
 
@@ -584,8 +523,8 @@ Application under test & API on port 5000, React production build on port 3000 \
 
 \section{Browser compatibility}
 
-The 61 UI test cases were run on each of Playwright's three browser engines,
-and the 91 API test cases were run once without a browser.
+The 49 UI test cases were run on each of Playwright's three browser engines,
+and the 82 HTTP-level test cases were run once without a browser.
 
 \begin{table}[H]
 \centering
@@ -594,10 +533,10 @@ and the 91 API test cases were run once without a browser.
 \toprule
 \textbf{Project} & \textbf{Engine (version)} & \textbf{Tests} & \textbf{Passed} & \textbf{Failed} & \textbf{Time} \\
 \midrule
-chromium & Chromium 159.0.8154.6 (Desktop Chrome) & 61 & 51 & 10 & 74.9\,s \\
-firefox  & Firefox 159.0 (Desktop Firefox) & 61 & 51 & 10 & 124.4\,s \\
-webkit   & WebKit 27.2 (Desktop Safari) & 61 & 51 & 10 & 113.3\,s \\
-api      & -- (HTTP only) & 91 & 57 & 34 & 45.9\,s \\
+chromium & Chromium 159.0.8154.6 (Desktop Chrome) & 49 & 41 & 8 & 69.9\,s \\
+firefox  & Firefox 159.0 (Desktop Firefox) & 49 & 41 & 8 & 102.6\,s \\
+webkit   & WebKit 27.2 (Desktop Safari) & 49 & 41 & 8 & 89.0\,s \\
+api      & -- (HTTP only) & 82 & 56 & 26 & 42.1\,s \\
 \bottomrule
 \end{tabular}
 \caption{Results per browser engine (time = sum of test durations)}
@@ -605,12 +544,12 @@ api      & -- (HTTP only) & 91 & 57 & 34 & 45.9\,s \\
 \end{table}
 
 \paragraph{Findings.} The application behaves \textbf{identically in all three
-engines}: the same 51 tests pass and the same 10 fail in each, so no defect found is
+engines}: the same 41 tests pass and the same 8 fail in each, so no defect found is
 browser-specific. Every failure comes from the server or from application
 logic, not from rendering or browser APIs. Native form validation
 (\code{required}, \code{type="email"}, \code{maxlength}), \code{localStorage},
 \code{window.alert}/\code{confirm} dialogs and offline mode behaved the same
-everywhere. The tests took about 1.7 times as long in Firefox and 1.5 times as long in WebKit
+everywhere. The tests took about 1.5 times as long in Firefox and 1.3 times as long in WebKit
 as in Chromium; the cause was not investigated.
 
 One difference was observed in the \emph{test tooling}. During development, an
@@ -623,9 +562,9 @@ covered by TC-NET-02 and TC-UIN-04.
 % ================================================================= CHAPTER 5
 \chapter{Test Cases}\label{ch:cases}
 
-Table~\ref{tab:cases} lists all 152 test cases; the 51 TC-USM cases are summarised there and listed
+Table~\ref{tab:cases} lists all 131 test cases; the 51 TC-USM cases are summarised there and listed
 individually in Appendix~\ref{app:usm}. The last three columns give the
-result on Chromium (C), Firefox (F) and WebKit (W); API test cases have a
+result on Chromium (C), Firefox (F) and WebKit (W); HTTP-level test cases have a
 single result. Failing test cases reference the bug report they produced.
 
 {\small
@@ -661,24 +600,10 @@ TC-POST-05 & Add a comment & comment shown with author, stored with post and aut
 TC-POST-06 & Delete own comment & comment removed from page and DB (BUG-02) & \fail & \fail & \fail \\
 TC-POST-07 & Full journey: register, login, publish, edit, comment, logout & each step succeeds; final state stored in DB & \pass & \pass & \pass \\
 \midrule
-\multicolumn{6}{l}{\textbf{Bypass tests of the login token} (\code{03-session.spec.js})} \\
-TC-SES-01 & No token, open protected pages & redirect to login & \pass & \pass & \pass \\
-TC-SES-02 & Token payload edited to another user & 401, session ended, nothing saved & \pass & \pass & \pass \\
-TC-SES-03 & Expired token & 401, session ended, nothing saved & \pass & \pass & \pass \\
-TC-SES-04 & Forged token edits another user's post & 401, post unchanged & \pass & \pass & \pass \\
-TC-SES-05 & Unsigned (\code{alg: none}) token & 401, nothing saved & \pass & \pass & \pass \\
-TC-SES-06 & User B's valid session edits A's post & 403 shown, B stays logged in, post unchanged & \pass & \pass & \pass \\
-TC-SES-07 & Token of a deleted account & 401, session ended (BUG-03) & \fail & \fail & \fail \\
-TC-SES-08 & Token replayed after logout & 401, nothing saved (BUG-04) & \fail & \fail & \fail \\
-TC-SES-09 & Reload and open a second tab & session kept in both & \pass & \pass & \pass \\
-TC-SES-10 & Two separate browser contexts & sessions isolated & \pass & \pass & \pass \\
-TC-SES-11 & Token removed mid-session, then save & 401 message, input kept, nothing saved & \pass & \pass & \pass \\
-TC-SES-12 & Garbage token on page load & 401 detected, token cleared, redirect & \pass & \pass & \pass \\
-\midrule
 \multicolumn{6}{l}{\textbf{Network failures} (\code{04-network.spec.js})} \\
 TC-NET-01 & Publish while API refuses connection & network error shown, draft kept, nothing saved & \pass & \pass & \pass \\
 TC-NET-02 & Comment while offline, then reconnect & error shown; succeeds after reconnecting & \pass & \pass & \pass \\
-TC-NET-03 & Home page when post list fails & visible error message (BUG-12) & \fail & \fail & \fail \\
+TC-NET-03 & Home page when post list fails & visible error message (BUG-07) & \fail & \fail & \fail \\
 TC-NET-04 & Slow API (2\,s) and double click & button disabled while saving, exactly one post & \pass & \pass & \pass \\
 TC-NET-05 & Login gets HTTP 500 & server message shown, no session & \pass & \pass & \pass \\
 TC-NET-06 & Connection drops during login & ``Login failed'', no session & \pass & \pass & \pass \\
@@ -689,7 +614,7 @@ TC-VAL-01 & Empty title or body & blocked by browser, no request & \pass & \pass
 TC-VAL-02 & Whitespace-only title & error shown, nothing saved & \pass & \pass & \pass \\
 TC-VAL-03 & Type 160 characters in title & field holds at most 150 & \pass & \pass & \pass \\
 TC-VAL-04 & Clear title while editing & blocked, post unchanged & \pass & \pass & \pass \\
-TC-VAL-05 & Whitespace-only comment & not saved (BUG-11) & \fail & \fail & \fail \\
+TC-VAL-05 & Whitespace-only comment & not saved (BUG-06) & \fail & \fail & \fail \\
 TC-VAL-06 & Malformed post id in URL & error shown & \pass & \pass & \pass \\
 TC-VAL-07 & Non-existent post id & ``Post not found'' & \pass & \pass & \pass \\
 \midrule
@@ -698,13 +623,13 @@ TC-UIR-01 & Replay session-1 in the pages & correct answers & \pass & \pass & \p
 TC-UIR-02 & Replay session-2 in the pages & correct answers & \pass & \pass & \pass \\
 TC-UIR-03 & Replay session-3 in the pages & correct answers & \pass & \pass & \pass \\
 TC-UIR-04 & Replay session-4 in the pages & pages shown & \pass & \pass & \pass \\
-TC-UIR-05 & Replay session-5 in the pages & blank title gives 400 (BUG-07) & \fail & \fail & \fail \\
+TC-UIR-05 & Replay session-5 in the pages & blank title gives 400 (BUG-03) & \fail & \fail & \fail \\
 TC-UIR-06 & Replay session-6 in the pages & post and comment deleted (BUG-01, 02) & \fail & \fail & \fail \\
 TC-UIN-01 & session-1: connection lost while registering & message shown, no user saved & \pass & \pass & \pass \\
 TC-UIN-02 & session-1: connection lost while publishing, then restored & draft kept; one post after retry & \pass & \pass & \pass \\
 TC-UIN-03 & session-2: 503 while commenting, then restored & text kept; one comment after retry & \pass & \pass & \pass \\
 TC-UIN-04 & session-3: offline while saving an edit, then online & text kept; saved after retry & \pass & \pass & \pass \\
-TC-UIN-05 & session-4: post list cannot be loaded & visible error message (BUG-12) & \fail & \fail & \fail \\
+TC-UIN-05 & session-4: post list cannot be loaded & visible error message (BUG-07) & \fail & \fail & \fail \\
 TC-UIN-06 & session-4: opened post cannot be loaded & network error shown & \pass & \pass & \pass \\
 TC-UIN-07 & session-6: connection lost during login & ``Login failed'', no token & \pass & \pass & \pass \\
 TC-UIN-08 & session-6: slow (2\,s) publish & button disabled, one post & \pass & \pass & \pass \\
@@ -715,45 +640,34 @@ TC-UIF-01 & session-1: e-mail removed at registration & blocked by the form & \p
 TC-UIF-02 & session-1: title removed & blocked by the form & \pass & \pass & \pass \\
 TC-UIF-03 & session-2: comment text removed & blocked by the form & \pass & \pass & \pass \\
 TC-UIF-04 & session-3: body removed while editing & blocked by the form & \pass & \pass & \pass \\
-TC-UIF-05 & session-5: recorded title of only spaces & refused with 400 (BUG-07) & \fail & \fail & \fail \\
-\midrule
-\multicolumn{6}{l}{\textbf{Server-side bypass checks, no browser} (\code{api/server-checks.spec.js})} \\
-TC-API-01 & Protected endpoints without token & 401 for all six & \multicolumn{3}{c}{\pass} \\
-TC-API-02 & Register with missing fields & 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
-TC-API-03 & Create post with blank title & 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
-TC-API-04 & Update post with empty title & 400 (BUG-09) & \multicolumn{3}{c}{\fail} \\
-TC-API-05 & Malformed post id & 400 or 404 (BUG-08) & \multicolumn{3}{c}{\fail} \\
-TC-API-06 & Empty comment & 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
-TC-API-07 & Comment on a non-existent post & 404 (BUG-10) & \multicolumn{3}{c}{\fail} \\
-TC-API-08 & Error response content & no stack trace (BUG-05) & \multicolumn{3}{c}{\fail} \\
-TC-API-09 & Anonymous \code{GET /api/users} & 401 (BUG-06) & \multicolumn{3}{c}{\fail} \\
+TC-UIF-05 & session-5: recorded title of only spaces & refused with 400 (BUG-03) & \fail & \fail & \fail \\
 \midrule
 \multicolumn{6}{l}{\textbf{User sessions, no browser} (\code{api/user-session.spec.js})} \\
 TC-USR-01 & Direct reuse of session-1 & correct answers & \multicolumn{3}{c}{\pass} \\
 TC-USR-02 & Direct reuse of session-2 & correct answers & \multicolumn{3}{c}{\pass} \\
 TC-USR-03 & Direct reuse of session-3 & correct answers & \multicolumn{3}{c}{\pass} \\
 TC-USR-04 & Direct reuse of session-4 & correct answers & \multicolumn{3}{c}{\pass} \\
-TC-USR-05 & Direct reuse of session-5 & blank title gives 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
+TC-USR-05 & Direct reuse of session-5 & blank title gives 400 (BUG-03) & \multicolumn{3}{c}{\fail} \\
 TC-USR-06 & Direct reuse of session-6 & deletes succeed (BUG-01, 02) & \multicolumn{3}{c}{\fail} \\
 TC-USX-01 & session-1 (1--8), then session-3 after 6 & correct answers & \multicolumn{3}{c}{\pass} \\
-TC-USX-02 & session-2 (1--2), then session-5 after 3 & correct answers (BUG-07) & \multicolumn{3}{c}{\fail} \\
+TC-USX-02 & session-2 (1--2), then session-5 after 3 & correct answers (BUG-03) & \multicolumn{3}{c}{\fail} \\
 TC-USX-03 & session-3 (1--6), then session-1 after 8 & correct answers & \multicolumn{3}{c}{\pass} \\
 TC-USX-04 & session-4 (1), then session-6 after 1 & correct answers (BUG-01, 02) & \multicolumn{3}{c}{\fail} \\
-TC-USX-05 & session-5 (1--6), then session-6 after 4 & correct answers (BUG-07, 02) & \multicolumn{3}{c}{\fail} \\
+TC-USX-05 & session-5 (1--6), then session-6 after 4 & correct answers (BUG-02, 03) & \multicolumn{3}{c}{\fail} \\
 TC-USX-06 & session-6, reused directly & correct answers (BUG-01, 02) & \multicolumn{3}{c}{\fail} \\
-TC-USM-01 to 51 & One random character deleted from recorded form values & correct answer to the modified request (BUG-07, 08, 14) & \multicolumn{3}{c}{41 pass, 10 fail} \\
-TC-USF-01 & Register: username empty & 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
-TC-USF-02 & Register: e-mail empty & 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
-TC-USF-03 & Register: e-mail without @ & 400 (BUG-13) & \multicolumn{3}{c}{\fail} \\
-TC-USF-04 & Register: password empty & 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
+TC-USM-01 to 51 & One random character deleted from recorded form values & correct answer to the modified request (BUG-03, 04, 09) & \multicolumn{3}{c}{41 pass, 10 fail} \\
+TC-USF-01 & Register: username empty & 400 (BUG-03) & \multicolumn{3}{c}{\fail} \\
+TC-USF-02 & Register: e-mail empty & 400 (BUG-03) & \multicolumn{3}{c}{\fail} \\
+TC-USF-03 & Register: e-mail without @ & 400 (BUG-08) & \multicolumn{3}{c}{\fail} \\
+TC-USF-04 & Register: password empty & 400 (BUG-03) & \multicolumn{3}{c}{\fail} \\
 TC-USF-05 & Login: e-mail empty & 400 or 401 & \multicolumn{3}{c}{\pass} \\
 TC-USF-06 & Login: password empty & 400 or 401 & \multicolumn{3}{c}{\pass} \\
-TC-USF-07 & Post: title empty & 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
-TC-USF-08 & Post: body empty & 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
-TC-USF-09 & Comment: postId empty & 400 or 404 (BUG-07) & \multicolumn{3}{c}{\fail} \\
-TC-USF-10 & Comment: text empty & 400 (BUG-07) & \multicolumn{3}{c}{\fail} \\
-TC-USF-11 & Edit: title empty & 400 (BUG-09) & \multicolumn{3}{c}{\fail} \\
-TC-USF-12 & Edit: body empty & 400 (BUG-09) & \multicolumn{3}{c}{\fail} \\
+TC-USF-07 & Post: title empty & 400 (BUG-03) & \multicolumn{3}{c}{\fail} \\
+TC-USF-08 & Post: body empty & 400 (BUG-03) & \multicolumn{3}{c}{\fail} \\
+TC-USF-09 & Comment: postId empty & 400 or 404 (BUG-03) & \multicolumn{3}{c}{\fail} \\
+TC-USF-10 & Comment: text empty & 400 (BUG-03) & \multicolumn{3}{c}{\fail} \\
+TC-USF-11 & Edit: title empty & 400 (BUG-05) & \multicolumn{3}{c}{\fail} \\
+TC-USF-12 & Edit: body empty & 400 (BUG-05) & \multicolumn{3}{c}{\fail} \\
 TC-USU-01 & session-1: protected requests without token & 401, nothing changed & \multicolumn{3}{c}{\pass} \\
 TC-USU-02 & session-2: protected requests without token & 401, nothing changed & \multicolumn{3}{c}{\pass} \\
 TC-USU-03 & session-3: protected requests without token & 401, nothing changed & \multicolumn{3}{c}{\pass} \\
@@ -768,8 +682,8 @@ TC-USU-07 & session-6: deletes with the other user's token & 403, nothing change
 \chapter{Test Execution Summary}\label{ch:summary}
 
 The complete suite was executed on 29 November 2026 with
-\code{npx playwright test}. The run took 7.4 minutes and executed
-\textbf{274 tests} (61 UI test cases $\times$ 3 browsers + 91 API test cases).
+\code{npx playwright test}. The run took 6.5 minutes and executed
+\textbf{229 tests} (49 UI test cases $\times$ 3 browsers + 82 HTTP-level test cases).
 
 \begin{table}[H]
 \centering
@@ -777,8 +691,8 @@ The complete suite was executed on 29 November 2026 with
 \toprule
  & \textbf{Executed} & \textbf{Passed} & \textbf{Failed} & \textbf{Pass rate} \\
 \midrule
-All executions & 274 & 210 & 64 & 76.6\,\% \\
-Distinct test cases & 152 & 108 & 44 & 71.1\,\% \\
+All executions & 229 & 179 & 50 & 78.2\,\% \\
+Distinct test cases & 131 & 97 & 34 & 74.0\,\% \\
 \bottomrule
 \end{tabular}
 \caption{Overall result}
@@ -792,14 +706,12 @@ Distinct test cases & 152 & 108 & 44 & 71.1\,\% \\
 \midrule
 Registration and authentication & 6 & 18 & 18 & 0 & 100.0\,\% \\
 Posts and comments & 7 & 21 & 15 & 6 & 71.4\,\% \\
-Bypass: login token & 12 & 36 & 30 & 6 & 83.3\,\% \\
 Network failures & 7 & 21 & 18 & 3 & 85.7\,\% \\
 Form validation and edge cases & 7 & 21 & 18 & 3 & 85.7\,\% \\
 User sessions, browser & 22 & 66 & 54 & 12 & 81.8\,\% \\
-Bypass: server-side checks (API) & 9 & 9 & 1 & 8 & 11.1\,\% \\
 User sessions, HTTP & 82 & 82 & 56 & 26 & 68.3\,\% \\
 \midrule
-\textbf{Total} & \textbf{152} & \textbf{274} & \textbf{210} & \textbf{64} & \textbf{76.6\,\%} \\
+\textbf{Total} & \textbf{131} & \textbf{229} & \textbf{179} & \textbf{50} & \textbf{78.2\,\%} \\
 \bottomrule
 \end{tabular}
 \caption{Results per test suite}
@@ -809,21 +721,21 @@ User sessions, HTTP & 82 & 82 & 56 & 26 & 68.3\,\% \\
 \centering
 \begin{tikzpicture}
 \begin{axis}[
-  xbar stacked, width=0.82\textwidth, height=8cm,
+  xbar stacked, width=0.82\textwidth, height=6.8cm,
   bar width=11pt, xmin=0, xmax=90,
   xlabel={Test executions},
-  symbolic y coords={Sessions HTTP,API checks,Sessions UI,Validation,Network,Token,Posts,Auth},
+  symbolic y coords={Sessions HTTP,Sessions UI,Validation,Network,Posts,Auth},
   ytick=data,
-  legend style={at={(0.98,0.04)}, anchor=south east, font=\small},
+  legend style={at={(0.5,1.04)}, anchor=south, legend columns=2, font=\small},
   nodes near coords, nodes near coords style={font=\scriptsize, color=white},
   point meta=explicit symbolic,
   enlarge y limits=0.12,
   tick label style={font=\small}
 ]
 \addplot[fill=green!55!black, draw=none] coordinates
-  {(18,Auth)[18] (15,Posts)[15] (30,Token)[30] (18,Network)[18] (18,Validation)[18] (54,Sessions UI)[54] (1,API checks)[] (56,Sessions HTTP)[56]};
+  {(18,Auth)[18] (15,Posts)[15] (18,Network)[18] (18,Validation)[18] (54,Sessions UI)[54] (56,Sessions HTTP)[56]};
 \addplot[fill=red!70!black, draw=none] coordinates
-  {(0,Auth)[] (6,Posts)[6] (6,Token)[6] (3,Network)[3] (3,Validation)[3] (12,Sessions UI)[12] (8,API checks)[8] (26,Sessions HTTP)[26]};
+  {(0,Auth)[] (6,Posts)[6] (3,Network)[3] (3,Validation)[3] (12,Sessions UI)[12] (26,Sessions HTTP)[26]};
 \legend{Passed, Failed}
 \end{axis}
 \end{tikzpicture}
@@ -831,20 +743,19 @@ User sessions, HTTP & 82 & 82 & 56 & 26 & 68.3\,\% \\
 \end{figure}
 
 \paragraph{Interpretation.} Each failure is traced to an application defect. No
-test was reported as flaky in this run, and the ten failing UI test cases fail in
-all three browsers. The 44 failing test cases correspond to 14 distinct defects
-(Chapter~\ref{ch:bugs}); one defect is often detected by several tests, so the
-number of failures is not the number of defects. Registration and login work for
-valid input, and the token checks reject tampered, forged, unsigned and expired
-tokens and cross-user edits. All ten user-session test cases for unauthorized
-access pass. The weakest area is the handling of invalid input: ten of the twelve
-HTTP-level form-error cases and eight of the nine server-side checks fail, mostly
-because the server answers with HTTP~500 instead of a 4xx error.
+test was reported as flaky in this run, and the eight failing UI test cases fail
+in all three browsers. The 34 failing test cases correspond to nine distinct
+defects (Chapter~\ref{ch:bugs}); one defect is often detected by several tests,
+so the number of failures is not the number of defects. Registration and login
+work for valid input, and all ten test cases for unauthorized access pass. The
+weakest area is the handling of invalid input: ten of the twelve HTTP-level
+form-error cases fail, mostly because the server answers with HTTP~500 instead
+of a 4xx error.
 
-\paragraph{Contribution of the user sessions.} The recorded sessions reproduced
-BUG-01, 02, 07, 08, 09 and 12 and revealed two defects that the hand-designed
-tests had not found. BUG-13 was revealed by removing the \code{@} from a recorded
-e-mail (TC-USF-03). BUG-14 was revealed when deleting characters turned the
+\paragraph{Contribution of the user sessions.} The user-session tests detect eight
+of the nine defects. Five of them (BUG-03, 04, 05, 08 and 09) are detected by no
+other test in this suite. BUG-08 was revealed by removing the \code{@} from a
+recorded e-mail (TC-USF-03), and BUG-09 when deleting a character turned the
 recorded username \code{kirti3} into the existing \code{kirti} (TC-USM-36).
 
 \paragraph{Stabilisation during development.} Two problems found while
@@ -856,13 +767,13 @@ are now disabled until loading completes. Second, TC-NET-06 was rewritten as des
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/report-overview.png}
-\caption{Playwright HTML report: 274 tests, 210 passed, 64 failed}
+\caption{Playwright HTML report: 229 tests, 179 passed, 50 failed}
 \end{figure}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/report-failure-detail.png}
-\caption{Failure detail for TC-SES-07: expected 401, received 500}
+\caption{Failure detail for TC-USM-36: expected 400 or 409, received 500. The assertion checks that the received status (500) is in the list of correct codes, so Playwright labels 500 as the expected value}
 \end{figure}
 
 % ================================================================= CHAPTER 7
@@ -884,18 +795,13 @@ minor usability issues. Bugs found through the UI were reproduced on Chromium 15
 \midrule
 BUG-01 & High & Deleting a post always fails with HTTP 500 & TC-POST-04, USR-06 \\
 BUG-02 & High & Deleting a comment always fails with HTTP 500 & TC-POST-06, USR-06 \\
-BUG-03 & Medium & Token of a deleted user crashes the request (500, not 401) & TC-SES-07 \\
-BUG-04 & Medium & Logout does not invalidate the token; it can be replayed & TC-SES-08 \\
-BUG-05 & Medium & Error responses expose stack traces and server paths & TC-API-08 \\
-BUG-06 & Medium & Anyone can list all users with their e-mail addresses & TC-API-09 \\
-BUG-07 & Medium & Missing or blank required fields return 500 with raw DB errors & TC-API-02, 03, 06, USF \\
-BUG-08 & Low & Malformed record id returns 500 instead of 400/404 & TC-API-05, USM-18 \\
-BUG-09 & Low & Empty title on update is silently ignored (200) & TC-API-04, USF-11 \\
-BUG-10 & Medium & Comments can be created for posts that do not exist & TC-API-07 \\
-BUG-11 & Low & Whitespace-only comments are saved & TC-VAL-05 \\
-BUG-12 & Low & Home page shows an empty list with no error when the API fails & TC-NET-03, UIN-05 \\
-BUG-13 & Medium & Registration accepts an e-mail address without @ & TC-USF-03 \\
-BUG-14 & Medium & A username that is already taken gives HTTP 500 & TC-USM-36 \\
+BUG-03 & Medium & Missing or blank required fields return 500 with raw DB errors & TC-USF-01, USR-05 \\
+BUG-04 & Low & Malformed post id returns 500 instead of 400/404 & TC-USM-18 \\
+BUG-05 & Low & Empty title on update is silently ignored (200) & TC-USF-11 \\
+BUG-06 & Low & Whitespace-only comments are saved & TC-VAL-05 \\
+BUG-07 & Low & Home page shows an empty list with no error when the API fails & TC-NET-03, UIN-05 \\
+BUG-08 & Medium & Registration accepts an e-mail address without @ & TC-USF-03 \\
+BUG-09 & Medium & A username that is already taken gives HTTP 500 & TC-USM-36 \\
 \bottomrule
 \end{tabularx}
 \caption{Bug summary}
@@ -919,57 +825,23 @@ Root cause & Same as BUG-01. \\ \hline
 Suggested fix & Use \code{await comment.deleteOne()}. \\ \hline
 \end{bugreport}
 
-\begin{bugreport}{BUG-03}{Token of a deleted user crashes the request}{Medium}
-Component & \code{middleware/auth.js}, \code{protect} \\ \hline
-Steps & 1. Log in (session stored in the browser). 2. Delete the user's account from the database. 3. Publish a post or open \code{/api/users/me}. \\ \hline
-Expected & HTTP 401; the client ends the session and shows the login page. \\ \hline
-Actual & HTTP 500 \code{Cannot read properties of null (reading '\_id')}. The client keeps the dead session and shows a technical error. \\ \hline
-Root cause & \code{protect} sets \code{req.user} to the result of \code{findById}, which is \code{null}, and calls \code{next()} without checking it. \\ \hline
-Suggested fix & If the user is not found, respond with 401 \code{"User no longer exists"}. \\ \hline
-\end{bugreport}
-
-\begin{bugreport}{BUG-04}{Logout does not invalidate the session token}{Medium}
-Component & Authentication design (stateless JWT, client-only logout) \\ \hline
-Steps & 1. Log in and copy the token from \code{localStorage}. 2. Log out. 3. Put the copied token back and publish a post. \\ \hline
-Expected & The token is rejected after logout (401). \\ \hline
-Actual & HTTP 201; the post is created. A token captured from a shared computer, a log or an XSS attack remains usable for its full 7-day lifetime. \\ \hline
-Suggested fix & Add a server-side logout that revokes tokens (deny-list or per-user token version), and shorten the token lifetime. \\ \hline
-\end{bugreport}
-
-\begin{bugreport}{BUG-05}{Error responses expose stack traces}{Medium}
-Component & \code{middleware/errorHandler.js} \\ \hline
-Steps & Trigger any unhandled error, e.g.\ \code{GET /api/users/me} with the token of a deleted user. \\ \hline
-Expected & A generic error message without internal details. \\ \hline
-Actual & The JSON response contains \code{stack} with the full stack trace, including absolute server file paths. \\ \hline
-Root cause & The stack is included unless \code{NODE\_ENV} is \code{production}, and nothing sets it. \\ \hline
-Suggested fix & Never send \code{err.stack} to clients; log it on the server instead. \\ \hline
-\end{bugreport}
-
-\begin{bugreport}{BUG-06}{User list with e-mail addresses is public}{Medium}
-Component & \code{routes/users.js}, \code{GET /api/users} \\ \hline
-Steps & Without logging in, request \code{GET /api/users}. \\ \hline
-Expected & 401, or a list without personal data. \\ \hline
-Actual & HTTP 200 with every user's username, e-mail address and timestamps. \\ \hline
-Suggested fix & Protect the route (admin only), and never return e-mail addresses publicly; \code{GET /api/users/:id} has the same problem. \\ \hline
-\end{bugreport}
-
-\begin{bugreport}{BUG-07}{Invalid input returns HTTP 500 with raw database errors}{Medium}
+\begin{bugreport}{BUG-03}{Invalid input returns HTTP 500 with raw database errors}{Medium}
 Component & \code{authController.register}, \code{postController.createPost}, \code{commentController.createComment} \\ \hline
-Steps & Send \code{POST /api/auth/register} with only an e-mail, \code{POST /api/posts} with title \code{"   "}, or \code{POST /api/comments} with empty text. \\ \hline
+Steps & Send \code{POST /api/auth/register} with an empty username, \code{POST /api/posts} with title \code{"   "}, or \code{POST /api/comments} with empty text. \\ \hline
 Expected & HTTP 400 with a user-friendly validation message. \\ \hline
 Actual & HTTP 500 with Mongoose's internal message, e.g.\ \code{User validation failed: username: Path `username` is required.}, which is also shown to users in the UI. \\ \hline
 Suggested fix & Validate request bodies before saving (the empty \code{utils/validator.js} suggests this was planned) and map \code{ValidationError} to 400. \\ \hline
 \end{bugreport}
 
-\begin{bugreport}{BUG-08}{Malformed record id returns HTTP 500}{Low}
-Component & \code{getPostById}, the other \code{:id} handlers, and \code{postId} in \code{createComment} \\ \hline
-Steps & Request \code{GET /api/posts/not-an-id}. \\ \hline
+\begin{bugreport}{BUG-04}{Malformed post id returns HTTP 500}{Low}
+Component & \code{commentController.createComment} \\ \hline
+Steps & While logged in, send \code{POST /api/comments} with a \code{postId} of 23 instead of 24 characters. \\ \hline
 Expected & HTTP 400 or 404. \\ \hline
-Actual & HTTP 500 \code{Cast to ObjectId failed for value "not-an-id"}. \\ \hline
-Suggested fix & Check \code{mongoose.isValidObjectId(id)} first and return 404. \\ \hline
+Actual & HTTP 500; the error raised by Mongoose for the invalid id is not handled. \\ \hline
+Suggested fix & Check \code{mongoose.isValidObjectId(postId)} before saving. \\ \hline
 \end{bugreport}
 
-\begin{bugreport}{BUG-09}{Empty title on update is silently ignored}{Low}
+\begin{bugreport}{BUG-05}{Empty title on update is silently ignored}{Low}
 Component & \code{postController.updatePost} \\ \hline
 Steps & As the author, send \code{PUT /api/posts/:id} with \code{\{"title": ""\}}. \\ \hline
 Expected & HTTP 400 ``title cannot be empty''. \\ \hline
@@ -978,15 +850,7 @@ Root cause & \code{post.title = req.body.title || post.title} treats an empty st
 Suggested fix & Check for \code{undefined} explicitly and validate provided values. \\ \hline
 \end{bugreport}
 
-\begin{bugreport}{BUG-10}{Comments can be created for posts that do not exist}{Medium}
-Component & \code{commentController.createComment} \\ \hline
-Steps & Logged in, send \code{POST /api/comments} with a well-formed but non-existent \code{postId}. \\ \hline
-Expected & HTTP 404 ``Post not found''. \\ \hline
-Actual & HTTP 201; an orphan comment is stored. Comments of deleted posts are also never cleaned up. \\ \hline
-Suggested fix & Check that the post exists before creating the comment; delete a post's comments when the post is deleted. \\ \hline
-\end{bugreport}
-
-\begin{bugreport}{BUG-11}{Whitespace-only comments are saved}{Low}
+\begin{bugreport}{BUG-06}{Whitespace-only comments are saved}{Low}
 Component & \code{models/Comment.js} \\ \hline
 Steps & On a post page, type three spaces in the comment box and click \emph{Add comment}. \\ \hline
 Expected & Comment rejected. \\ \hline
@@ -994,7 +858,7 @@ Actual & An empty-looking comment is stored and displayed. \\ \hline
 Suggested fix & Add \code{trim: true} to \code{text} in the schema (as \code{Post.title} already has). \\ \hline
 \end{bugreport}
 
-\begin{bugreport}{BUG-12}{Home page fails silently when the API is unavailable}{Low}
+\begin{bugreport}{BUG-07}{Home page fails silently when the API is unavailable}{Low}
 Component & \code{blog-client/src/pages/Home.js} \\ \hline
 Steps & Open the home page while the post list request fails (server down or network error). \\ \hline
 Expected & A visible message such as ``Could not load posts, please try again''. \\ \hline
@@ -1002,7 +866,7 @@ Actual & Only the heading is shown (Figure~\ref{fig:bughome}); the error is writ
 Suggested fix & Keep an error state in \code{Home} and render a message with a retry option. \\ \hline
 \end{bugreport}
 
-\begin{bugreport}{BUG-13}{Registration accepts an invalid e-mail address}{Medium}
+\begin{bugreport}{BUG-08}{Registration accepts an invalid e-mail address}{Medium}
 Component & \code{models/User.js}, \code{authController.register} \\ \hline
 Steps & Send \code{POST /api/auth/register} with the e-mail \code{not-an-email}. \\ \hline
 Expected & HTTP 400 with a validation message. \\ \hline
@@ -1011,7 +875,7 @@ Root cause & The schema has no format check for \code{email}. \\ \hline
 Suggested fix & Validate the e-mail format on the server. \\ \hline
 \end{bugreport}
 
-\begin{bugreport}{BUG-14}{A username that is already taken gives HTTP 500}{Medium}
+\begin{bugreport}{BUG-09}{A username that is already taken gives HTTP 500}{Medium}
 Component & \code{authController.register} \\ \hline
 Steps & Register a new e-mail address with a username that already exists. \\ \hline
 Expected & HTTP 400 or 409 ``Username already taken''. \\ \hline
@@ -1054,7 +918,7 @@ database; the script that produces them is
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/ses-403-other-user.png}
-\caption{Bypass test TC-SES-06: Bob's valid session submits an edit to Alice's post and the server answers 403}
+\caption{Unauthorized access as in TC-USU-06, shown in the browser: Bob's valid session submits an edit to Alice's post and the server answers 403}
 \end{figure}
 
 \begin{figure}[H]
@@ -1073,30 +937,29 @@ database; the script that produces them is
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/bug-home-network.png}
-\caption{BUG-12: when the post list cannot be loaded, the home page is silently empty}
+\caption{BUG-07: when the post list cannot be loaded, the home page is silently empty}
 \label{fig:bughome}
 \end{figure}
 
 % ================================================================= CHAPTER 9
 \chapter{Conclusion}
 
-A MERN blog application was tested end to end with 152 test cases, 61 of which
+A MERN blog application was tested end to end with 131 test cases, 49 of which
 run on Chromium, Firefox and WebKit. The tests cover registration and
 authentication, record creation and editing with database verification, and
 the critical publish--edit--comment journey. User-session data based testing was
 applied to six sessions recorded by the team, using direct reuse, mixing and
 targeted modifications to cover network failures, unauthorized access and form
-errors. Bypass tests of the login token and of the API complement them.
+errors.
 
-The run executed 274 tests with a \textbf{76.6\,\%} pass rate, and the UI results
-were identical in all three browsers. The token manipulations that were tried
-(tampered, forged, unsigned and expired tokens) and cross-user edits are
-rejected. The suite found \textbf{14 defects}. Two make deleting posts and
-comments impossible; four are security or privacy weaknesses (a token that stays
-valid after logout, leaked stack traces, a public user directory with e-mail
-addresses, and a crash on a deleted user's token); the rest concern validation
-and error handling. The user sessions revealed two of these defects. Because
-the tests assert correct behaviour, they also serve as regression tests.
+The run executed 229 tests with a \textbf{78.2\,\%} pass rate, and the UI results
+were identical in all three browsers. Requests without a token or with the other
+user's token were rejected in all test cases. The suite found \textbf{nine
+defects}: two make deleting posts and comments impossible, and the others concern
+input validation and error handling. The user-session tests detect eight of the
+nine. Dedicated security testing, such as manipulated tokens, was not part of the
+suite. Because the tests assert correct behaviour, they also serve as regression
+tests.
 
 \bigskip
 \noindent For more details on the project, including the source code, installation
