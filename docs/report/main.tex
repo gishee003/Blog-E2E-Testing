@@ -28,15 +28,16 @@
 \hypersetup{colorlinks=true,linkcolor=black,urlcolor=cyan!70!blue,citecolor=black}
 
 % ---------------------------------------------------------------- details to fill in
-\newcommand{\lecturer}{\textcolor{red}{[Lecturer name]}} % <-- TODO: replace with the CSE731 lecturer
-\newcommand{\submissiondate}{26/11/2026}
+\newcommand{\lecturer}{Prof. Meenakshi D Souza}
+\newcommand{\submissiondate}{30/11/2026}
 \newcommand{\repourl}{https://github.com/gishee003/Blog-E2E-Testing}
 
 % ---------------------------------------------------------------- styling
-\titleformat{\chapter}[block]{\centering\Huge\bfseries}{Chapter \thechapter:}{0.5em}{}
+\titleformat{\chapter}[block]{\centering\Huge\bfseries}{\chaptertitlename\ \thechapter:}{0.5em}{}
 \titlespacing*{\chapter}{0pt}{30pt}{30pt}
 \setlength{\parindent}{1.5em}
 \setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{4em}
 \renewcommand{\arraystretch}{1.25}
 \captionsetup{font=small}
 
@@ -95,15 +96,15 @@
   \vspace{1.2cm}
   \begin{tabular}{ll}
     \textbf{\large Student Name} & \textbf{\large Student ID} \\
-    Kirti Nigam & MT2025066 \\
     Athira Lonappan & MT2025027 \\
+    Kirti Nigam & MT2025066 \\
   \end{tabular}\par
   \vspace{1.2cm}
   {\large\bfseries Lecturer in charge:\par}
   \vspace{0.2cm}
-  {\Large {Prof. Meenakshi D Souza}\par}
+  {\Large \lecturer\par}
   \vfill
-  {\bfseries Submission Date : 30/11/2026\par}
+  {\bfseries Submission Date : \submissiondate\par}
 \end{titlepage}
 
 \pagenumbering{roman}
@@ -117,8 +118,8 @@
 This project performs \textbf{end-to-end functional testing} of a full-stack web
 application. The application under test is a \textbf{MERN} (MongoDB, Express,
 React, Node.js) blog in which users register, log in, publish and edit posts, and
-comment on posts. Every one of these actions changes the database, and the most
-important ones are protected by an authenticated session.
+comment on posts. Except for logging in, these actions change the database, and creating or editing
+posts and comments requires an authenticated session.
 
 The test suite is written with \textbf{Playwright} and runs on the three major
 browser engines (Chromium, Firefox and WebKit). It covers:
@@ -126,8 +127,7 @@ browser engines (Chromium, Firefox and WebKit). It covers:
 \begin{itemize}[nosep]
   \item \textbf{End-to-end workflows}: user registration and authentication,
         creating and editing records, and the application's critical
-        publish--edit--comment journey, with each database change verified
-        directly in MongoDB.
+        publish--edit--comment journey, with database changes verified directly in MongoDB.
   \item \textbf{Negative and edge cases} derived with the client-side
         \textbf{user-session data based} testing technique: six sessions
         recorded from the two team members are replayed directly, mixed, and
@@ -177,6 +177,7 @@ completely. Table~\ref{tab:stack} lists the technology stack.
 
 \begin{table}[H]
 \centering
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lll}
 \toprule
 \textbf{Tier} & \textbf{Technology} & \textbf{Version} \\
@@ -193,16 +194,16 @@ Database & MongoDB Community Server & 8.0.9 \\
 \end{table}
 
 \paragraph{Completing the front end.} In the upstream repository the back end
-is complete, but four front-end files are empty (\code{pages/Post.js},
-\code{components/PostForm.js}, \code{components/CommentList.js} and
-\code{components/PostList.js}). As shipped, the UI could not create or edit
+is complete, but four front-end files are empty (\path{pages/Post.js},
+\path{components/PostForm.js}, \path{components/CommentList.js} and
+\path{components/PostList.js}). As shipped, the UI could not create or edit
 posts or show comments, so no end-to-end workflow was possible. We implemented
 the missing screens: a post page with author-only Edit/Delete, a create/edit
 form, a comment list, a navigation bar with logout and a client-side route
 guard. The Axios client was extended to send the JWT and to end the session on
 a \code{401}. \textbf{The back end and the original Home, Login and Register
-pages were left unchanged}, so the defects reported in Chapter~\ref{ch:bugs} originate in the upstream code. Every added or modified
-file is marked \code{[added for E2E project]} in the repository.
+pages were left unchanged}, so the defects reported in Chapter~\ref{ch:bugs} originate in the upstream code. Every added
+or modified front-end source file is marked \code{[added for E2E project]} in the repository.
 
 \section{Architecture}
 
@@ -251,7 +252,7 @@ the stored data.
 \end{scope}
 
 \draw[arr] (axios.east) -- node[lbl, above] {HTTP / JSON} (routes.west |- axios.east);
-\draw[arr] (ctrl.east) -- node[lbl, below] {Mongoose} (db.west |- ctrl.east);
+\draw[arr] (ctrl.east) -| node[lbl, pos=0.25] {Mongoose} (db.south);
 
 % Test harness
 \node[box, fill=orange!10, minimum width=15.5cm, minimum height=1.1cm, anchor=north]
@@ -263,7 +264,7 @@ the stored data.
 \coordinate (t2) at ($(pw.north west)!0.30!(pw.north east)$);
 \coordinate (t3) at ($(pw.north west)!0.47!(pw.north east)$);
 \coordinate (t4) at ($(pw.north west)!0.89!(pw.north east)$);
-\draw[tarr] (t1) -- node[lbl, pos=0.45] {drives UI, sets session data} (t1 |- client.south);
+\draw[tarr] (t1) -- node[lbl, pos=0.45] {drives UI, replays sessions} (t1 |- client.south);
 \draw[tarr] (t2) -- node[lbl, pos=0.25] {intercepts traffic} (t2 |- axios.east);
 \draw[tarr] (t3) -- node[lbl, pos=0.45] {REST calls} (t3 |- server.south);
 \draw[tarr] (t4) -- node[lbl, pos=0.45] {verifies DB} (t4 |- data.south);
@@ -292,6 +293,7 @@ the stored data.
 \begin{table}[H]
 \centering
 \small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lllc}
 \toprule
 \textbf{Method} & \textbf{Endpoint} & \textbf{Purpose} & \textbf{Auth} \\
@@ -311,8 +313,8 @@ GET & \code{/api/users}, \code{/api/users/:id} & list users / read a user & -- \
 \caption{REST API of the application}
 \end{table}
 
-\paragraph{Session mechanism.} On login the server signs a JWT whose payload is
-\code{\{id: <userId>\}} and returns it. The client stores it in
+\paragraph{Session mechanism.} On login the server signs a JWT whose payload contains the
+user's id and returns it. The client stores it in
 \code{localStorage["token"]} and sends it on every request as
 \code{Authorization: Bearer <token>}. The \code{protect} middleware verifies the
 signature and expiry, loads the user and attaches it to the request; the
@@ -338,12 +340,12 @@ UI, against the real server and database:
         publishes, edits, comments, logs out and reads the post as a visitor.
 \end{enumerate}
 
-Each test checks the outcome at three levels: what the UI shows, the URL the
-user ends up on, and the \textbf{document stored in MongoDB} (for example, that
+Depending on the case, the tests check the outcome at up to three levels: what the
+UI shows, the URL the user ends up on, and the \textbf{document stored in MongoDB} (for example, that
 a new post has the logged-in user as \code{author}, or that a password is
 stored as a bcrypt hash).
 
-\section{Client-side technique: user-session data based testing}\label{sec:usersession}
+\section{User-session data based testing}\label{sec:usersession}
 
 User-session data based testing (Elbaum et al., \emph{Leveraging User-Session
 Data to Support Web Application Testing}, IEEE TSE 31(3), 2005) creates test
@@ -354,11 +356,11 @@ consists of a URL and name--value pairs.
 \subsection*{Recording}
 
 The sessions were captured with a logger written for this project
-(\code{e2e-tests/session-recorder/record.js}). It is a proxy between the browser
+(\path{e2e-tests/session-recorder/record.js}). It is a proxy between the browser
 and the API that forwards every request and stores its method, URL, name--value
 pairs and response status, so the application code is unchanged. Passwords and
 e-mail addresses are replaced by consistent aliases and tokens are never stored.
-Each session was started in a new private browser window.
+No recorded session starts with a token from an earlier one.
 
 \begin{table}[H]
 \centering
@@ -383,7 +385,7 @@ session-6 & Athira & publish, comment, try to delete both & 12 & 3 \\
 
 \subsection*{Generating test cases}
 
-\code{e2e-tests/utils/user-sessions.js} derives 82 HTTP-level test cases from the
+\path{e2e-tests/utils/user-sessions.js} derives 82 HTTP-level test cases from the
 recordings by the following rules. Random choices use the fixed seed 731, so
 that every run generates the same test cases.
 
@@ -421,8 +423,8 @@ modified request; the remaining requests must not cause server errors that were
 absent in the recording.
 
 \paragraph{Limitations.} Six sessions from two team members are a small sample,
-recorded on one computer and following a rough plan. TC-USX-03 contributes little
-because the random cut fell on the last request of session-1, and TC-USX-06 is a
+recorded on one computer and following a rough plan. TC-USX-03 contributes little because the matching request is the last one of
+session-1, so that nothing follows it, and TC-USX-06 is a
 direct reuse because no other session shares the URL.
 
 \section{Network failures}
@@ -433,10 +435,8 @@ Playwright's request interception (\code{page.route}) and offline mode
 publishing, going offline while commenting and then reconnecting, a failed
 post list on the home page, a slow (2\,s) API with an impatient double click,
 an HTTP~500 on login, a dropped connection on login and an HTTP~503 while
-saving an edit. In each case the test checks that the user is told what
-happened, that their input is not lost and that no partial or duplicate data
-reaches the database. The TC-UIN cases apply the same failures at requests of the
-recorded sessions, and three of them restore the connection and repeat the action.
+saving an edit. Where applicable, the tests check that the user is told what happened, that
+their input is not lost and that no partial or duplicate data reaches the database. The TC-UIN cases apply such failures at requests of the recorded sessions, and three of them restore the connection and repeat the action.
 
 \section{Unauthorized access and form validation}
 
@@ -452,11 +452,11 @@ the server and check that the server validates them itself.
 
 \begin{itemize}[nosep]
   \item \textbf{Isolation}: Playwright starts the API against a dedicated
-        database, \code{blog\_e2e}, which is emptied before every run.
-        Development data is never touched.
-  \item \textbf{Independent tests}: every test creates its own users and
-        records with unique names, so tests do not depend on each other's
-        order or data.
+        database, \code{blog\_e2e}, which is emptied before every run, and before each user-session
+        test. Development data is never touched.
+  \item \textbf{Independent tests}: the hand-designed tests create their own
+        users and records with unique names, and each user-session test rebuilds
+        its own state, so tests do not depend on each other's order or data.
   \item \textbf{Fast set-up}: preconditions (users, posts, comments) are
         created through the REST API; only the behaviour under test is driven
         through the UI.
@@ -482,7 +482,7 @@ the server and check that the server validates them itself.
 \textbf{Need} & \textbf{Playwright} & \textbf{Cypress} & \textbf{Selenium} \\
 \midrule
 Cross-browser & Chromium, Firefox, WebKit from one API & Chromium, Firefox; WebKit experimental & all browsers via drivers \\
-Network failures & \code{route.abort/fulfill}, \code{setOffline} built in & \code{cy.intercept} & possible (CDP, BiDi), more set-up \\
+Network failures & \path{route.abort/fulfill}, \code{setOffline} built in & \code{cy.intercept} & possible (CDP, BiDi), more set-up \\
 Session data & direct \code{localStorage} and multiple isolated contexts & single tab per test & possible, more code \\
 API testing & built-in \code{APIRequestContext} & \code{cy.request} & separate tool needed \\
 Reporting & HTML report with traces, screenshots, video & dashboard / plugins & third-party reporters \\
@@ -494,8 +494,7 @@ Waiting & auto-waits on every action & auto-waits & explicit waits \\
 
 \textbf{Playwright} was chosen because it covers every testing problem in
 Chapter~\ref{ch:problems} with one tool. It runs the same tests on all three
-browser engines, which provides the browser compatibility results below. It
-can intercept and fail any request and switch a browser context offline. Each test runs in an isolated browser context. Its built-in API client replaced
+browser engines, which provides the browser compatibility results below. It can intercept and fail requests and switch a browser context offline. Each test runs in an isolated browser context. Its built-in API client replaced
 \textbf{Postman}, so the HTTP-level tests are versioned and run together with
 the UI tests. The official MongoDB Node.js driver is used alongside it
 to verify database state.
@@ -514,7 +513,7 @@ Node.js / npm & 22.15.0 / 10.9.2 \\
 MongoDB & 8.0.9 (local service), test database \code{blog\_e2e} \\
 Playwright (\code{@playwright/test}) & 1.65.1 \\
 Execution & headless, 1 worker (shared database), no retries \\
-Artefacts on failure & screenshot, video, Playwright trace \\
+Artefacts on failure & Playwright trace; screenshot and video for UI tests \\
 Application under test & API on port 5000, React production build on port 3000 \\
 \bottomrule
 \end{tabular}
@@ -553,10 +552,9 @@ everywhere. The tests took about 1.5 times as long in Firefox and 1.3 times as l
 as in Chromium; the cause was not investigated.
 
 One difference was observed in the \emph{test tooling}. During development, an
-earlier version of TC-NET-06 that put the whole Chromium context offline timed
-out repeatedly while closing the \code{alert()}, although the alert showed the
+earlier version of TC-NET-06 that put the whole Chromium context offline timed out in some runs while closing the \code{alert()}, although the alert showed the
 correct text. The root cause was not established. The test now drops only the
-login request (\code{route.abort('internetdisconnected')}); full offline mode is
+login request with \path{route.abort('internetdisconnected')}; full offline mode is
 covered by TC-NET-02 and TC-UIN-04.
 
 % ================================================================= CHAPTER 5
@@ -569,7 +567,7 @@ single result. Failing test cases reference the bug report they produced.
 
 {\small
 \setlength{\LTpre}{6pt}
-\begin{longtable}{>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{4.8cm}>{\raggedright\arraybackslash}p{4.6cm}ccc}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{4.7cm}>{\raggedright\arraybackslash}p{4.5cm}ccc}
 \caption{List of test cases}\label{tab:cases}\\
 \toprule
 \textbf{ID} & \textbf{Test case} & \textbf{Expected result} & \textbf{C} & \textbf{F} & \textbf{W} \\
@@ -655,7 +653,7 @@ TC-USX-03 & session-3 (1--6), then session-1 after 8 & correct answers & \multic
 TC-USX-04 & session-4 (1), then session-6 after 1 & correct answers (BUG-01, 02) & \multicolumn{3}{c}{\fail} \\
 TC-USX-05 & session-5 (1--6), then session-6 after 4 & correct answers (BUG-02, 03) & \multicolumn{3}{c}{\fail} \\
 TC-USX-06 & session-6, reused directly & correct answers (BUG-01, 02) & \multicolumn{3}{c}{\fail} \\
-TC-USM-01 to 51 & One random character deleted from recorded form values & correct answer to the modified request (BUG-03, 04, 09) & \multicolumn{3}{c}{41 pass, 10 fail} \\
+TC-USM-01 to 51 & One random character deleted from recorded form values & correct answer to the modified request (BUG-03, 04, 09) & \multicolumn{3}{c}{41\,\pass\ 10\,\fail} \\
 TC-USF-01 & Register: username empty & 400 (BUG-03) & \multicolumn{3}{c}{\fail} \\
 TC-USF-02 & Register: e-mail empty & 400 (BUG-03) & \multicolumn{3}{c}{\fail} \\
 TC-USF-03 & Register: e-mail without @ & 400 (BUG-08) & \multicolumn{3}{c}{\fail} \\
@@ -700,6 +698,7 @@ Distinct test cases & 131 & 97 & 34 & 74.0\,\% \\
 
 \begin{table}[H]
 \centering
+\setlength{\tabcolsep}{5pt}
 \begin{tabular}{lcrrrr}
 \toprule
 \textbf{Suite} & \textbf{Cases} & \textbf{Executions} & \textbf{Passed} & \textbf{Failed} & \textbf{Pass rate} \\
@@ -755,12 +754,11 @@ of a 4xx error.
 \paragraph{Contribution of the user sessions.} The user-session tests detect eight
 of the nine defects. Five of them (BUG-03, 04, 05, 08 and 09) are detected by no
 other test in this suite. BUG-08 was revealed by removing the \code{@} from a
-recorded e-mail (TC-USF-03), and BUG-09 when deleting a character turned the
-recorded username \code{kirti3} into the existing \code{kirti} (TC-USM-36).
+recorded e-mail (TC-USF-03), and BUG-09 when deleting one character from each field
+turned the recorded username \code{kirti3} into the existing \code{kirti} (TC-USM-36).
 
-\paragraph{Stabilisation during development.} Two problems found while
-building the suite were fixed before the final run, and neither is counted
-above. First, the edit form we added accepted typing before the post had
+\paragraph{Stabilisation during development.} Among the problems found while building the suite, two were relevant to the results
+and were fixed before the final run; neither is counted above. First, the edit form we added accepted typing before the post had
 loaded, so the loaded data could overwrite the user's input; the form fields
 are now disabled until loading completes. Second, TC-NET-06 was rewritten as described in Chapter~\ref{ch:tools}.
 
@@ -827,9 +825,9 @@ Suggested fix & Use \code{await comment.deleteOne()}. \\ \hline
 
 \begin{bugreport}{BUG-03}{Invalid input returns HTTP 500 with raw database errors}{Medium}
 Component & \code{authController.register}, \code{postController.createPost}, \code{commentController.createComment} \\ \hline
-Steps & Send \code{POST /api/auth/register} with an empty username, \code{POST /api/posts} with title \code{"   "}, or \code{POST /api/comments} with empty text. \\ \hline
+Steps & Send \code{POST /api/auth/register} with an empty username, \code{POST /api/posts} with a title of only spaces, or \code{POST /api/comments} with empty text. \\ \hline
 Expected & HTTP 400 with a user-friendly validation message. \\ \hline
-Actual & HTTP 500 with Mongoose's internal message, e.g.\ \code{User validation failed: username: Path `username` is required.}, which is also shown to users in the UI. \\ \hline
+Actual & HTTP 500 with Mongoose's internal message, e.g.\ \code{User validation failed: username: Path `username` is required.} For a post title of only spaces, the raw message is also shown in the UI. \\ \hline
 Suggested fix & Validate request bodies before saving (the empty \code{utils/validator.js} suggests this was planned) and map \code{ValidationError} to 400. \\ \hline
 \end{bugreport}
 
@@ -854,7 +852,7 @@ Suggested fix & Check for \code{undefined} explicitly and validate provided valu
 Component & \code{models/Comment.js} \\ \hline
 Steps & On a post page, type three spaces in the comment box and click \emph{Add comment}. \\ \hline
 Expected & Comment rejected. \\ \hline
-Actual & An empty-looking comment is stored and displayed. \\ \hline
+Actual & A comment consisting only of spaces is stored in the database. \\ \hline
 Suggested fix & Add \code{trim: true} to \code{text} in the schema (as \code{Post.title} already has). \\ \hline
 \end{bugreport}
 
@@ -862,7 +860,7 @@ Suggested fix & Add \code{trim: true} to \code{text} in the schema (as \code{Pos
 Component & \code{blog-client/src/pages/Home.js} \\ \hline
 Steps & Open the home page while the post list request fails (server down or network error). \\ \hline
 Expected & A visible message such as ``Could not load posts, please try again''. \\ \hline
-Actual & Only the heading is shown (Figure~\ref{fig:bughome}); the error is written to the developer console. Users cannot tell an outage from an empty blog. \\ \hline
+Actual & Apart from the navigation bar, only the heading is shown (Figure~\ref{fig:bughome}); the error is written to the developer console. Users cannot tell an outage from an empty blog. \\ \hline
 Suggested fix & Keep an error state in \code{Home} and render a message with a retry option. \\ \hline
 \end{bugreport}
 
@@ -889,7 +887,7 @@ Suggested fix & Check both fields and map the duplicate-key error to 409. \\ \hl
 
 The screenshots below were captured with Playwright (Chromium) against a test
 database; the script that produces them is
-\code{e2e-tests/scripts/capture-report-figures.js}.
+\path{e2e-tests/scripts/capture-report-figures.js}.
 
 \begin{figure}[H]
 \centering
@@ -999,7 +997,8 @@ The table lists the test cases generated by deleting a random character from the
 recorded form values. The second column gives the session and the request number.
 
 {\footnotesize
-\begin{longtable}{>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{1.8cm}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{4.6cm}c}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{2.4cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{4.7cm}c}
 \caption{Generated form modification test cases}\\
 \toprule
 \textbf{ID} & \textbf{Request} & \textbf{Endpoint} & \textbf{Field} & \textbf{Change} & \textbf{Result} \\
@@ -1011,56 +1010,56 @@ recorded form values. The second column gives the session and the request number
 \endhead
 \bottomrule
 \endlastfoot
-TC-USM-01 & session-1, 2 & POST /auth/register & username & \code{kirti} $\rightarrow$ \code{kirt} & \pass \\
-TC-USM-02 & session-1, 2 & POST /auth/register & email & \code{user\_e75de5a64e@session.test} $\rightarrow$ \code{user\_e5de5a64e@session.test} & \pass \\
-TC-USM-03 & session-1, 2 & POST /auth/register & password & \code{Pw\_c2c3942a34} $\rightarrow$ \code{P\_c2c3942a34} & \pass \\
+TC-USM-01 & session-1, 2 & POST /auth/register & username & {\scriptsize\code{kirti}} $\rightarrow$ {\scriptsize\code{kirt}} & \pass \\
+TC-USM-02 & session-1, 2 & POST /auth/register & email & {\scriptsize\code{user\_e75de5a64e@session.test}} $\rightarrow$ {\scriptsize\code{user\_e5de5a64e@session.test}} & \pass \\
+TC-USM-03 & session-1, 2 & POST /auth/register & password & {\scriptsize\code{Pw\_c2c3942a34}} $\rightarrow$ {\scriptsize\code{P\_c2c3942a34}} & \pass \\
 TC-USM-04 & session-1, 2 & POST /auth/register & all fields & one character deleted from each value & \pass \\
-TC-USM-05 & session-1, 3 & POST /auth/login & email & \code{user\_e75de5a64e@session.test} $\rightarrow$ \code{uer\_e75de5a64e@session.test} & \pass \\
-TC-USM-06 & session-1, 3 & POST /auth/login & password & \code{Pw\_c2c3942a34} $\rightarrow$ \code{Pw\_cc3942a34} & \pass \\
+TC-USM-05 & session-1, 3 & POST /auth/login & email & {\scriptsize\code{user\_e75de5a64e@session.test}} $\rightarrow$ {\scriptsize\code{uer\_e75de5a64e@session.test}} & \pass \\
+TC-USM-06 & session-1, 3 & POST /auth/login & password & {\scriptsize\code{Pw\_c2c3942a34}} $\rightarrow$ {\scriptsize\code{Pw\_cc3942a34}} & \pass \\
 TC-USM-07 & session-1, 3 & POST /auth/login & all fields & one character deleted from each value & \pass \\
-TC-USM-08 & session-1, 5 & POST /posts & title & \code{My First Blog} $\rightarrow$ \code{My Fist Blog} & \pass \\
-TC-USM-09 & session-1, 5 & POST /posts & body & \code{Hello} $\rightarrow$ \code{Hell} & \pass \\
+TC-USM-08 & session-1, 5 & POST /posts & title & {\scriptsize\code{My First Blog}} $\rightarrow$ {\scriptsize\code{My Fist Blog}} & \pass \\
+TC-USM-09 & session-1, 5 & POST /posts & body & {\scriptsize\code{Hello}} $\rightarrow$ {\scriptsize\code{Hell}} & \pass \\
 TC-USM-10 & session-1, 5 & POST /posts & all fields & one character deleted from each value & \pass \\
-TC-USM-11 & session-2, 2 & POST /auth/register & username & \code{Athira} $\rightarrow$ \code{Ahira} & \pass \\
-TC-USM-12 & session-2, 2 & POST /auth/register & email & \code{user\_a0de9bbf0c@session.test} $\rightarrow$ \code{user\_a0de9bbf0c@sessio.test} & \pass \\
-TC-USM-13 & session-2, 2 & POST /auth/register & password & \code{Pw\_d70a0478e7} $\rightarrow$ \code{Pw\_d70a0478e} & \pass \\
+TC-USM-11 & session-2, 2 & POST /auth/register & username & {\scriptsize\code{Athira}} $\rightarrow$ {\scriptsize\code{Ahira}} & \pass \\
+TC-USM-12 & session-2, 2 & POST /auth/register & email & {\scriptsize\code{user\_a0de9bbf0c@session.test}} $\rightarrow$ {\scriptsize\code{user\_a0de9bbf0c@sessio.test}} & \pass \\
+TC-USM-13 & session-2, 2 & POST /auth/register & password & {\scriptsize\code{Pw\_d70a0478e7}} $\rightarrow$ {\scriptsize\code{Pw\_d70a0478e}} & \pass \\
 TC-USM-14 & session-2, 2 & POST /auth/register & all fields & one character deleted from each value & \pass \\
-TC-USM-15 & session-2, 3 & POST /auth/login & email & \code{user\_a0de9bbf0c@session.test} $\rightarrow$ \code{ser\_a0de9bbf0c@session.test} & \pass \\
-TC-USM-16 & session-2, 3 & POST /auth/login & password & \code{Pw\_d70a0478e7} $\rightarrow$ \code{Pw\_d70a047e7} & \pass \\
+TC-USM-15 & session-2, 3 & POST /auth/login & email & {\scriptsize\code{user\_a0de9bbf0c@session.test}} $\rightarrow$ {\scriptsize\code{ser\_a0de9bbf0c@session.test}} & \pass \\
+TC-USM-16 & session-2, 3 & POST /auth/login & password & {\scriptsize\code{Pw\_d70a0478e7}} $\rightarrow$ {\scriptsize\code{Pw\_d70a047e7}} & \pass \\
 TC-USM-17 & session-2, 3 & POST /auth/login & all fields & one character deleted from each value & \pass \\
-TC-USM-18 & session-2, 8 & POST /comments & postId & \code{6b0bd43f9531d32698c0d7e7} $\rightarrow$ \code{6bbd43f9531d32698c0d7e7} & \fail \\
-TC-USM-19 & session-2, 8 & POST /comments & text & \code{Hey !} $\rightarrow$ \code{Hey!} & \pass \\
+TC-USM-18 & session-2, 8 & POST /comments & postId & {\scriptsize\code{6b0bd43f9531d32698c0d7e7}} $\rightarrow$ {\scriptsize\code{6bbd43f9531d32698c0d7e7}} & \fail \\
+TC-USM-19 & session-2, 8 & POST /comments & text & {\scriptsize\code{Hey !}} $\rightarrow$ {\scriptsize\code{Hey!}} & \pass \\
 TC-USM-20 & session-2, 8 & POST /comments & all fields & one character deleted from each value & \fail \\
-TC-USM-21 & session-3, 2 & POST /auth/login & email & \code{user\_e75de5a64e@session.test} $\rightarrow$ \code{user\_e75e5a64e@session.test} & \pass \\
-TC-USM-22 & session-3, 2 & POST /auth/login & password & \code{Pw\_c2c3942a34} $\rightarrow$ \code{Pw\_c2c3942a3} & \pass \\
+TC-USM-21 & session-3, 2 & POST /auth/login & email & {\scriptsize\code{user\_e75de5a64e@session.test}} $\rightarrow$ {\scriptsize\code{user\_e75e5a64e@session.test}} & \pass \\
+TC-USM-22 & session-3, 2 & POST /auth/login & password & {\scriptsize\code{Pw\_c2c3942a34}} $\rightarrow$ {\scriptsize\code{Pw\_c2c3942a3}} & \pass \\
 TC-USM-23 & session-3, 2 & POST /auth/login & all fields & one character deleted from each value & \pass \\
-TC-USM-24 & session-3, 8 & PUT /posts/:id & title & \code{My First Blog} $\rightarrow$ \code{M First Blog} & \pass \\
+TC-USM-24 & session-3, 8 & PUT /posts/:id & title & {\scriptsize\code{My First Blog}} $\rightarrow$ {\scriptsize\code{M First Blog}} & \pass \\
 TC-USM-25 & session-3, 8 & PUT /posts/:id & body & character 18 of 43 deleted & \pass \\
 TC-USM-26 & session-3, 8 & PUT /posts/:id & all fields & one character deleted from each value & \pass \\
-TC-USM-27 & session-3, 12 & POST /comments & postId & \code{6b0bd43f9531d32698c0d7e7} $\rightarrow$ \code{6b0bd43f9531d3298c0d7e7} & \fail \\
-TC-USM-28 & session-3, 12 & POST /comments & text & \code{Edited} $\rightarrow$ \code{Editd} & \pass \\
+TC-USM-27 & session-3, 12 & POST /comments & postId & {\scriptsize\code{6b0bd43f9531d32698c0d7e7}} $\rightarrow$ {\scriptsize\code{6b0bd43f9531d3298c0d7e7}} & \fail \\
+TC-USM-28 & session-3, 12 & POST /comments & text & {\scriptsize\code{Edited}} $\rightarrow$ {\scriptsize\code{Editd}} & \pass \\
 TC-USM-29 & session-3, 12 & POST /comments & all fields & one character deleted from each value & \fail \\
-TC-USM-30 & session-5, 2 & POST /auth/login & email & \code{user\_e75de5a64e@session.test} $\rightarrow$ \code{user\_e75de5a64e@sesson.test} & \pass \\
-TC-USM-31 & session-5, 2 & POST /auth/login & password & \code{Pw\_edbcba61ed} $\rightarrow$ \code{Pw\_edbcba61d} & \pass \\
+TC-USM-30 & session-5, 2 & POST /auth/login & email & {\scriptsize\code{user\_e75de5a64e@session.test}} $\rightarrow$ {\scriptsize\code{user\_e75de5a64e@sesson.test}} & \pass \\
+TC-USM-31 & session-5, 2 & POST /auth/login & password & {\scriptsize\code{Pw\_edbcba61ed}} $\rightarrow$ {\scriptsize\code{Pw\_edbcba61d}} & \pass \\
 TC-USM-32 & session-5, 2 & POST /auth/login & all fields & one character deleted from each value & \pass \\
-TC-USM-33 & session-5, 3 & POST /auth/register & username & \code{kirti3} $\rightarrow$ \code{krti3} & \pass \\
-TC-USM-34 & session-5, 3 & POST /auth/register & email & \code{user\_e75de5a64e@session.test} $\rightarrow$ \code{user\_e75de5a64e@session.tes} & \pass \\
-TC-USM-35 & session-5, 3 & POST /auth/register & password & \code{Pw\_b41e51d668} $\rightarrow$ \code{Pw\_b41e51d66} & \pass \\
+TC-USM-33 & session-5, 3 & POST /auth/register & username & {\scriptsize\code{kirti3}} $\rightarrow$ {\scriptsize\code{krti3}} & \pass \\
+TC-USM-34 & session-5, 3 & POST /auth/register & email & {\scriptsize\code{user\_e75de5a64e@session.test}} $\rightarrow$ {\scriptsize\code{user\_e75de5a64e@session.tes}} & \pass \\
+TC-USM-35 & session-5, 3 & POST /auth/register & password & {\scriptsize\code{Pw\_b41e51d668}} $\rightarrow$ {\scriptsize\code{Pw\_b41e51d66}} & \pass \\
 TC-USM-36 & session-5, 3 & POST /auth/register & all fields & one character deleted from each value & \fail \\
-TC-USM-37 & session-5, 4 & POST /auth/login & email & \code{user\_e75de5a64e@session.test} $\rightarrow$ \code{user\_e75de5a64esession.test} & \pass \\
-TC-USM-38 & session-5, 4 & POST /auth/login & password & \code{Pw\_c2c3942a34} $\rightarrow$ \code{Pw\_cc3942a34} & \pass \\
+TC-USM-37 & session-5, 4 & POST /auth/login & email & {\scriptsize\code{user\_e75de5a64e@session.test}} $\rightarrow$ {\scriptsize\code{user\_e75de5a64esession.test}} & \pass \\
+TC-USM-38 & session-5, 4 & POST /auth/login & password & {\scriptsize\code{Pw\_c2c3942a34}} $\rightarrow$ {\scriptsize\code{Pw\_cc3942a34}} & \pass \\
 TC-USM-39 & session-5, 4 & POST /auth/login & all fields & one character deleted from each value & \pass \\
 TC-USM-40 & session-5, 6 & POST /posts & title & 5 spaces $\rightarrow$ 4 spaces & \fail \\
-TC-USM-41 & session-5, 6 & POST /posts & body & \code{Blog of spaces} $\rightarrow$ \code{log of spaces} & \fail \\
+TC-USM-41 & session-5, 6 & POST /posts & body & {\scriptsize\code{Blog of spaces}} $\rightarrow$ {\scriptsize\code{log of spaces}} & \fail \\
 TC-USM-42 & session-5, 6 & POST /posts & all fields & one character deleted from each value & \fail \\
-TC-USM-43 & session-6, 2 & POST /auth/login & email & \code{user\_a0de9bbf0c@session.test} $\rightarrow$ \code{user\_a0de9bf0c@session.test} & \pass \\
-TC-USM-44 & session-6, 2 & POST /auth/login & password & \code{Pw\_d70a0478e7} $\rightarrow$ \code{Pw\_d70a478e7} & \pass \\
+TC-USM-43 & session-6, 2 & POST /auth/login & email & {\scriptsize\code{user\_a0de9bbf0c@session.test}} $\rightarrow$ {\scriptsize\code{user\_a0de9bf0c@session.test}} & \pass \\
+TC-USM-44 & session-6, 2 & POST /auth/login & password & {\scriptsize\code{Pw\_d70a0478e7}} $\rightarrow$ {\scriptsize\code{Pw\_d70a478e7}} & \pass \\
 TC-USM-45 & session-6, 2 & POST /auth/login & all fields & one character deleted from each value & \pass \\
-TC-USM-46 & session-6, 4 & POST /posts & title & \code{Athira' first blog} $\rightarrow$ \code{Atira' first blog} & \pass \\
-TC-USM-47 & session-6, 4 & POST /posts & body & \code{Hello} $\rightarrow$ \code{Hell} & \pass \\
+TC-USM-46 & session-6, 4 & POST /posts & title & {\scriptsize\code{Athira' first blog}} $\rightarrow$ {\scriptsize\code{Atira' first blog}} & \pass \\
+TC-USM-47 & session-6, 4 & POST /posts & body & {\scriptsize\code{Hello}} $\rightarrow$ {\scriptsize\code{Hell}} & \pass \\
 TC-USM-48 & session-6, 4 & POST /posts & all fields & one character deleted from each value & \pass \\
-TC-USM-49 & session-6, 8 & POST /comments & postId & \code{6b0bd5969531d32698c0d82c} $\rightarrow$ \code{6b0bd5969531d32698c0d8c} & \fail \\
-TC-USM-50 & session-6, 8 & POST /comments & text & \code{Do read my first post} $\rightarrow$ \code{Do rad my first post} & \pass \\
+TC-USM-49 & session-6, 8 & POST /comments & postId & {\scriptsize\code{6b0bd5969531d32698c0d82c}} $\rightarrow$ {\scriptsize\code{6b0bd5969531d32698c0d8c}} & \fail \\
+TC-USM-50 & session-6, 8 & POST /comments & text & {\scriptsize\code{Do read my first post}} $\rightarrow$ {\scriptsize\code{Do rad my first post}} & \pass \\
 TC-USM-51 & session-6, 8 & POST /comments & all fields & one character deleted from each value & \fail \\
 \end{longtable}
 }
